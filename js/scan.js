@@ -1,0 +1,56 @@
+// Halaman Scan ke PDF: ambil/impor foto, potong 4 sudut, filter, multi-halaman, ekspor PDF. Semua di browser.
+function scanView(){
+ setTimeout(()=>{
+  const S={P:[],cur:null,f:'doc',rot:0,ql:.85,base:null,q:null,c:null,d:-1,out:null},FL=[['orig','Asli'],['doc','Dokumen'],['gray','Abu-abu'],['bw','Hitam-putih']];
+  const loadC=async(blob,max)=>{let bm;try{bm=await createImageBitmap(blob)}catch(e){bm=await new Promise((ok,no)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>no(new Error('Gambar tidak bisa dibaca'));im.src=u})}
+   const w=bm.width||bm.naturalWidth,h=bm.height||bm.naturalHeight,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c};
+  const thumb=c=>{const t=document.createElement('canvas'),s=160/Math.max(c.width,c.height);t.width=Math.max(1,Math.round(c.width*s));t.height=Math.max(1,Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)};
+  const blobOf=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+  const strip=()=>{$('#strip').innerHTML=S.P.map((p,i)=>`<div class="card" style="min-width:150px;padding:8px;text-align:center${p===S.cur?';border-color:var(--ink)':''}"><img src="${p.th||''}" style="width:100%;border-radius:6px" alt=""><div class=mu>Hal ${i+1}${p.res?'':' (belum disimpan)'}</div><div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px"><button class="btn o" style="padding:4px 9px" data-a="l${i}" title="Geser kiri">←</button><button class="btn o" style="padding:4px 9px" data-a="r${i}" title="Geser kanan">→</button><button class="btn o" style="padding:4px 9px" data-a="e${i}">Edit</button>${p.res?`<button class="btn o" style="padding:4px 9px" data-a="j${i}">JPG</button>`:''}<button class="btn o" style="padding:4px 9px" data-a="x${i}" title="Hapus">✕</button></div></div>`).join('');$('#exp').style.display=S.P.some(p=>p.res)?'block':'none'};
+  const fl=()=>{$('#fl').innerHTML=FL.map(f=>`<button class="btn o${S.f===f[0]?' on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')};
+  const close=()=>{S.cur=null;S.c=null;S.base=null;$('#edw').style.display='none'};
+  const drawEd=()=>{const c=S.c,e=$('#ec'),W=Math.min(c.width,900),k=W/c.width;e.width=W;e.height=Math.round(c.height*k);const x=e.getContext('2d');x.drawImage(c,0,0,e.width,e.height);
+   const q=S.q.map(a=>[a[0]*k,a[1]*k]),r=Math.max(12,W/42);x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.rect(0,0,e.width,e.height);x.moveTo(q[0][0],q[0][1]);q.slice(1).reverse().forEach(a=>x.lineTo(a[0],a[1]));x.closePath();x.fill('evenodd');
+   x.strokeStyle='#3b82f6';x.lineWidth=Math.max(2,W/300);x.beginPath();q.forEach((a,j)=>j?x.lineTo(a[0],a[1]):x.moveTo(a[0],a[1]));x.closePath();x.stroke();
+   q.forEach(a=>{x.fillStyle='#3b82f6';x.beginPath();x.arc(a[0],a[1],r,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()})};
+  const openEd=async p=>{try{S.cur=p;S.c=await loadC(p.src,2000);const w=S.c.width,h=S.c.height;S.q=p.quad?p.quad.map(a=>[a[0]*w,a[1]*h]):[[.06*w,.06*h],[.94*w,.06*h],[.94*w,.94*h],[.06*w,.94*h]];S.f=p.f;S.rot=p.rot;S.base=null;if(!p.quad)try{auto()}catch(e){}
+   $('#edw').style.display='grid';$('#rc').width=1;$('#rc').height=1;drawEd();fl();strip();$('#edw').scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){say('Gagal membuka foto: '+esc(e.message),1)}};
+  const add=async fs=>{const first=S.P.length;for(const f of fs){if(!/^image\//.test(f.type))continue;if(S.P.length>=40){say('Maksimal 40 halaman per dokumen.',1);break}
+    const p={src:f,quad:null,f:S.f,rot:0,res:null,th:null};try{p.th=thumb(await loadC(f,400));S.P.push(p)}catch(e){say('Gambar tidak bisa dibaca: '+esc(f.name),1)}}
+   strip();if(S.P.length>first&&!S.cur)openEd(S.P[first])};
+  const showRes=()=>{const b=S.base,px=PK.scan.filter(new Uint8ClampedArray(b.data),b.w,b.h,S.f),t=document.createElement('canvas');t.width=b.w;t.height=b.h;t.getContext('2d').putImageData(new ImageData(px,b.w,b.h),0,0);
+   const r=S.rot%360,rc=$('#rc'),sw=r%180;rc.width=sw?b.h:b.w;rc.height=sw?b.w:b.h;const x=rc.getContext('2d');x.translate(rc.width/2,rc.height/2);x.rotate(r*Math.PI/180);x.drawImage(t,-b.w/2,-b.h/2);S.out=rc};
+  $('#b1').onclick=()=>$('#cam').click();$('#b2').onclick=()=>$('#gal').click();
+  $('#cam').onchange=e=>{add([...e.target.files]);e.target.value=''};$('#gal').onchange=e=>{add([...e.target.files]);e.target.value=''};$('#ql').onchange=e=>{S.ql=+e.target.value};
+  $('#live').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false}),o=document.createElement('div');o.className='login';
+    o.innerHTML='<div class=lc style="max-width:640px;padding:14px"><video autoplay playsinline muted style="width:100%;border-radius:10px"></video><p class=mu id=cn style="margin:8px 0">0 foto diambil</p><div class=row style="justify-content:center;margin:0"><button class=btn id=sn>Ambil foto</button><button class="btn o" id=cl>Selesai</button></div></div>';document.body.appendChild(o);
+    const v=o.querySelector('video');v.srcObject=st;let n=0;o.querySelector('#cl').onclick=()=>{st.getTracks().forEach(t=>t.stop());o.remove()};
+    o.querySelector('#sn').onclick=()=>{const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{add([new File([b],'kamera-'+(++n)+'.jpg',{type:'image/jpeg'})]);o.querySelector('#cn').textContent=n+' foto diambil'},'image/jpeg',.92)}}
+   catch(e){say('Kamera tidak bisa dibuka. Gunakan tombol Ambil foto atau Pilih dari galeri.',1)}};
+  const ec=$('#ec'),pos=e=>{const r=ec.getBoundingClientRect(),k=ec.width/S.c.width;return[(e.clientX-r.left)*ec.width/r.width/k,(e.clientY-r.top)*ec.height/r.height/k]};
+  ec.onpointerdown=e=>{if(!S.c)return;const p=pos(e),k=ec.width/S.c.width,lim=Math.max(36,ec.width/14)/k;let b=-1,bd=lim;S.q.forEach((a,j)=>{const d=Math.hypot(a[0]-p[0],a[1]-p[1]);if(d<bd){bd=d;b=j}});S.d=b;if(b>=0){ec.setPointerCapture(e.pointerId);e.preventDefault()}};
+  ec.onpointermove=e=>{if(S.d<0||!S.c)return;const p=pos(e);S.q[S.d]=[Math.max(0,Math.min(S.c.width,p[0])),Math.max(0,Math.min(S.c.height,p[1]))];drawEd()};
+  ec.onpointerup=ec.onpointercancel=()=>{S.d=-1};
+  const auto=()=>{if(!S.c)return false;const c=S.c,d=c.getContext('2d').getImageData(0,0,c.width,c.height),q=PK.scan.detect(d.data,c.width,c.height);if(!q)return false;S.q=q;drawEd();return true};
+  $('#au').onclick=()=>{say(auto()?'Sudut terdeteksi otomatis. Geser titik bila kurang pas.':'Kertas tidak terdeteksi jelas (butuh kertas terang di latar lebih gelap). Geser titik secara manual.',!S.c)};
+  $('#rs').onclick=()=>{if(!S.c)return;const w=S.c.width,h=S.c.height;S.q=[[.06*w,.06*h],[.94*w,.06*h],[.94*w,.94*h],[.06*w,.94*h]];drawEd()};
+  $('#ap').onclick=()=>{try{if(!S.c)return;const c=S.c,id=c.getContext('2d').getImageData(0,0,c.width,c.height),q=S.q,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),w0=Math.max(d(q[0],q[1]),d(q[3],q[2])),h0=Math.max(d(q[0],q[3]),d(q[1],q[2]));
+    if(w0<40||h0<40)throw new Error('Area potong terlalu kecil.');const s=Math.min(1,2200/Math.max(w0,h0)),ow=Math.round(w0*s),oh=Math.round(h0*s);S.base={w:ow,h:oh,data:PK.scan.warp(id.data,c.width,c.height,q,ow,oh)};showRes()}catch(e){say(esc(e.message),1)}};
+  $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.f=b.dataset.f;fl();S.base&&showRes()};
+  $('#rl').onclick=()=>{S.rot=(S.rot+270)%360;S.base&&showRes()};$('#rr').onclick=()=>{S.rot=(S.rot+90)%360;S.base&&showRes()};
+  $('#sv').onclick=async()=>{if(!S.base||!S.cur){say('Tekan Potong dulu, lalu Simpan halaman.',1);return}const p=S.cur,b=await blobOf(S.out,S.ql);if(!b){say('Gagal menyimpan halaman.',1);return}
+   p.res=b;p.th=thumb(S.out);p.f=S.f;p.rot=S.rot;p.quad=S.q.map(a=>[a[0]/S.c.width,a[1]/S.c.height]);const nx=S.P.find(x=>!x.res);close();strip();say('Halaman '+(S.P.indexOf(p)+1)+' disimpan.');if(nx)openEd(nx)};
+  $('#strip').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a[0],i=+b.dataset.a.slice(1),p=S.P[i];
+   if(k==='x'){S.P.splice(i,1);if(S.cur===p)close();strip()}else if(k==='e')openEd(p);
+   else if(k==='l'&&i>0){[S.P[i-1],S.P[i]]=[S.P[i],S.P[i-1]];strip()}else if(k==='r'&&i<S.P.length-1){[S.P[i+1],S.P[i]]=[S.P[i],S.P[i+1]];strip()}
+   else if(k==='j'&&p.res)saveB('halaman-'+(i+1)+'.jpg',p.res,'image/jpeg')};
+  $('#pdf').onclick=()=>guard(async()=>{const ok=S.P.filter(p=>p.res);if(!ok.length)throw new Error('Belum ada halaman yang disimpan. Potong lalu tekan Simpan halaman.');const it=[];for(const p of ok)it.push({bytes:await p.res.arrayBuffer(),type:'jpg'});
+   const o=$('#kt').checked?await PK.pdf.cardSheet(it.slice(0,2),$('#wm').value.trim()):await PK.pdf.fromImages(it,$('#sz').value);saveB('scan.pdf',o);PK.log('Scan ke PDF',ok.length+' halaman');say('Selesai: '+ok.length+' halaman ('+kb(o.length)+').'+(ok.length<S.P.length?' '+(S.P.length-ok.length)+' halaman belum disimpan dan tidak ikut.':''))});
+ });
+ return `<h1>Scan ke PDF</h1><p class=sub>Foto dokumen, potong sudutnya, pilih filter, lalu simpan jadi PDF. Diproses di browser, foto tidak diunggah.</p>
+ <div class="card pan"><div class=row><button class=btn id=b1>${ic('cam')} Ambil foto</button><button class="btn o" id=b2>Pilih dari galeri</button><button class="btn o" id=live>Kamera langsung</button><label>Kualitas simpan<select id=ql><option value=.7>Hemat</option><option value=.85 selected>Standar</option><option value=.93>Tinggi</option></select></label></div>
+ <input id=cam type=file accept="image/*" capture=environment hidden><input id=gal type=file accept="image/*" multiple hidden></div>
+ <div id=edw class=g2 style="display:none;margin-top:18px"><div class="card pan"><b>1. Potong</b><p class=mu style="margin:4px 0 10px">Geser empat titik biru ke sudut dokumen.</p><canvas id=ec style="width:100%;touch-action:none;border-radius:10px;background:var(--ib)"></canvas><div class=row><button class="btn o" id=rs>Reset</button><button class="btn o" id=au>Deteksi otomatis</button><button class=btn id=ap>Potong</button></div></div>
+ <div class="card pan"><b>2. Hasil</b><p class=mu style="margin:4px 0 10px">Pilih filter, putar bila perlu, lalu simpan.</p><canvas id=rc style="width:100%;border-radius:10px;background:var(--ib)"></canvas><div id=fl class=row></div><div class=row><button class="btn o" id=rl>↺ Putar</button><button class="btn o" id=rr>Putar ↻</button><button class=btn id=sv>Simpan halaman</button></div></div></div>
+ <div id=strip style="display:flex;gap:10px;overflow-x:auto;margin-top:18px"></div>
+ <div class="card pan" id=exp style="display:none;margin-top:18px"><div class=row><label>Ukuran halaman<select id=sz><option value=a4>A4 (rapi)</option><option value=asli>Sesuai foto</option></select></label><label>Mode kartu (KTP/KK): 2 halaman pertama dalam satu A4<input id=kt type=checkbox></label><label>Watermark kartu<input id=wm placeholder="Untuk keperluan ..." style="width:200px"></label><button class=btn id=pdf>Unduh PDF</button></div></div><div id=res style="margin-top:18px"></div>`}

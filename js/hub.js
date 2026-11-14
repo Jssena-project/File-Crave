@@ -1,0 +1,27 @@
+// Beranda alat (7 kategori) + router. Alat yang belum ada ditandai "Segera".
+const VIEWS={merge:pdfMerge,hapus:()=>pdfPick('hapus'),ambil:()=>pdfPick('ambil'),putar:pdfRotate,nomor:()=>pdfStamp('nomor'),watermark:()=>pdfStamp('watermark'),jpg2pdf:imgPdf,pdf2jpg:pdfImg,scan:scanView,split:pdfSplit,susun:pdfOrganize,potong:pdfCrop,ttd:pdfSign,form:pdfForm,banding:pdfCompare,kompres:pdfCompress,perbaiki:pdfRepair,buka:pdfUnlock,kunci:pdfProtect,ocr:pdfOcr,word2pdf:word2pdf,xls2pdf:xls2pdf,html2pdf:html2pdf,pdf2word:pdf2word,pdf2xls:pdf2xls,pdf2md:pdf2md,pdf2ppt:pdf2ppt,edit:()=>pdfEditor('edit'),sensor:()=>pdfEditor('sensor'),imgkompres:imgCompress,imgukuran:imgResize,imgformat:imgFormat,fotopas:fotoPas,ringkas:()=>pdfAI('ringkas'),terjemah:()=>pdfAI('terjemah')};
+const CATS=[
+['Atur PDF',[['merge','Gabung PDF','Satukan beberapa PDF jadi satu','copy'],['split','Pisah PDF','Pecah PDF jadi beberapa file','scissors'],['hapus','Hapus Halaman','Buang halaman yang tidak perlu','trash'],['ambil','Ambil Halaman','Ekstrak halaman tertentu','file'],['susun','Susun Ulang PDF','Atur urutan halaman','layers'],['scan','Scan ke PDF','Foto dokumen jadi PDF rapi','cam']]],
+['Optimalkan PDF',[['kompres','Kompres PDF','Perkecil ukuran file','down'],['perbaiki','Perbaiki PDF','Pulihkan PDF yang rusak','bolt'],['ocr','OCR PDF','Ubah hasil scan jadi teks','search']]],
+['Ubah ke PDF',[['jpg2pdf','JPG ke PDF','Gambar jadi satu PDF','img'],['word2pdf','Word ke PDF','Dokumen Word jadi PDF','file'],['xls2pdf','Excel ke PDF','Tabel jadi PDF','file'],['html2pdf','HTML ke PDF','Halaman web jadi PDF','file']]],
+['Ubah dari PDF',[['pdf2jpg','PDF ke JPG','Tiap halaman jadi gambar','img'],['pdf2word','PDF ke Word','Ambil teks ke dokumen Word','file'],['pdf2ppt','PDF ke PowerPoint','Halaman jadi slide','layers'],['pdf2xls','PDF ke Excel','Tabel sederhana ke Excel','file']]],
+['Gambar',[['imgkompres','Kompres Gambar','Perkecil ke ukuran target (KB)','img'],['imgukuran','Ubah Ukuran Gambar','Ubah piksel atau persen','img'],['imgformat','Ubah Format Gambar','JPG, PNG, atau WebP','img'],['fotopas','Foto Pas','Pas foto 2x3, 3x4, 4x6 + lembar cetak','img']]],
+['Edit PDF',[['putar','Putar PDF','Putar halaman','rot'],['nomor','Nomor Halaman','Tambah nomor di bawah halaman','hash'],['watermark','Watermark','Tambah teks watermark','drop'],['potong','Potong PDF','Pangkas margin halaman','scissors'],['edit','Edit PDF','Tambah teks, gambar, sorotan','pen'],['form','Formulir PDF','Isi formulir PDF','pen']]],
+['Keamanan',[['buka','Buka Kunci PDF','Hapus kata sandi','lock'],['kunci','Lindungi PDF','Tambah kata sandi','lock'],['ttd','Tanda Tangan','Bubuhkan tanda tangan','pen'],['sensor','Sensor PDF','Hitamkan bagian rahasia','trash'],['banding','Bandingkan PDF','Cari perbedaan dua PDF','layers']]],
+['Cerdas',[['ringkas','Ringkas dengan AI','Perlu kunci AI; teks dikirim ke penyedia AI','sparkle'],['terjemah','Terjemahkan PDF','Perlu kunci AI; teks dikirim ke penyedia AI','sparkle'],['pdf2md','PDF ke Markdown','Ubah ke teks terstruktur','file']]]];
+const ALL=CATS.flatMap(c=>c[1].map(t=>({id:t[0],n:t[1],d:t[2],ic:t[3],cat:c[0],ok:!!VIEWS[t[0]]})));
+const tcard=t=>t.ok?`<a class="card tl" href="#/t/${t.id}"><div class=ib>${ic(t.ic)}</div><div><b>${t.n}</b><span class=d>${t.d}</span></div></a>`:`<div class="card tl soon"><div class=ib>${ic(t.ic)}</div><div><b>${t.n} <span class=badge>Segera</span></b><span class=d>${t.d}</span></div></div>`;
+function tlist(q){q=q.trim().toLowerCase();
+ if(q){const r=ALL.filter(t=>(t.n+' '+t.d).toLowerCase().includes(q));return `<div class=tg2 style="margin-top:22px">${r.map(tcard).join('')||'<p class=mu>Tidak ada alat yang cocok.</p>'}</div>`}
+ const rec=PK.recent().map(id=>ALL.find(t=>t.id===id)).filter(t=>t&&t.ok);
+ return (rec.length?`<div class=cat><h2>Terakhir dipakai</h2></div><div class=tg2>${rec.map(tcard).join('')}</div>`:'')+CATS.map(c=>`<div class=cat><h2>${c[0]}</h2></div><div class=tg2>${ALL.filter(t=>t.cat===c[0]).map(tcard).join('')}</div>`).join('')}
+function home(){return `<div class=hh><span class=pill>${ic('lock')}File tidak diunggah</span><h1>Semua alat PDF dan scan, gratis di browser</h1><p>Gabung, pisah, putar, scan dokumen, dan lainnya. Tanpa akun, tanpa iklan, dan bisa dipakai offline.</p><div class=srch>${ic('search')}<input id=q placeholder="Cari alat… (contoh: gabung, scan, putar)" autocomplete=off></div><div id=dz class="card pan" style="max-width:560px;margin:14px auto 0;cursor:pointer;border:1.5px dashed var(--ln)">Atau seret file ke sini (PDF, gambar, Word, Excel, HTML)<br><span class=mu>Kami sarankan alat yang cocok</span><input id=dzf type=file hidden></div><div id=dzs></div></div><div id=lst>${tlist('')}</div>`}
+function route(){const[,k,id]=(location.hash||'#/').split('/'),t=ALL.find(x=>x.id===id);
+ if(k==='t'&&t&&t.ok){PK.push(id);PK.curId=id;$('#app').innerHTML=`<a class=back href="#/">${ic('chev')}Semua alat</a>`+VIEWS[id]();setTimeout(PK.consume,40)}
+ else{PK.curId=null;$('#app').innerHTML=home();PK.door();const q=$('#q');q.oninput=()=>{$('#lst').innerHTML=tlist(q.value)}}
+ window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName)){const q=$('#q');if(q){e.preventDefault();q.focus()}}});
+$('#lm').innerHTML=ic('file');$('#bn').innerHTML=PK.brand();$('#pv').innerHTML=ic('lock')+'Diproses di perangkatmu';$('#tgl').innerHTML=ic('sun','s')+ic('moon','mo');
+document.title=PK.brandText()+' · Alat PDF dan Scan';
+route();
