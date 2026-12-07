@@ -1,1 +1,66 @@
-{"name":"Alat PDF dan Scan","short_name":"Alat Berkas","description":"Alat PDF dan scan dokumen gratis, diproses di browser","start_url":"./","scope":".","display":"standalone","background_color":"#0b1220","theme_color":"#0b1220","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+ "name": "FileCrave",
+ "short_name": "FileCrave",
+ "description": "Free PDF, image, OCR and document scan tools that run in your browser",
+ "start_url": "./",
+ "scope": ".",
+ "display": "standalone",
+ "background_color": "#e2e1dd",
+ "theme_color": "#e2e1dd",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ],
+ "id": "./",
+ "categories": [
+  "productivity",
+  "utilities"
+ ],
+ "shortcuts": [
+  {
+   "name": "Scan to PDF",
+   "short_name": "Scan",
+   "url": "./#/t/scan",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Merge PDF",
+   "short_name": "Merge",
+   "url": "./#/t/merge",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Compress PDF",
+   "short_name": "Compress",
+   "url": "./#/t/kompres",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}
